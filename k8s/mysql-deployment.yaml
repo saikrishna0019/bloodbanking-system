@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pv-claim
+  labels:
+    app: bloodbank
+    tier: database
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bloodbank-mysql
+  labels:
+    app: bloodbank
+    tier: database
+spec:
+  selector:
+    matchLabels:
+      app: bloodbank
+      tier: database
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: bloodbank
+        tier: database
+    spec:
+      containers:
+      - image: mysql:8.0
+        name: mysql
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: rootpassword
+        - name: MYSQL_DATABASE
+          value: bloodbank
+        - name: MYSQL_USER
+          value: bloodbank
+        - name: MYSQL_PASSWORD
+          value: bloodbank123
+        ports:
+        - containerPort: 3306
+          name: mysql
+        volumeMounts:
+        - name: mysql-persistent-storage
+          mountPath: /var/lib/mysql
+      volumes:
+      - name: mysql-persistent-storage
+        persistentVolumeClaim:
+          claimName: mysql-pv-claim
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bloodbank-mysql
+  labels:
+    app: bloodbank
+    tier: database
+spec:
+  ports:
+  - port: 3306
+  selector:
+    app: bloodbank
+    tier: database
+  clusterIP: None
